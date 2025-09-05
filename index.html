@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Commerce Store</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f8f8f8; color: #333; }
+    header { background: #1a1a1a; color: #fff; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 24px; }
+    nav a { color: #fff; margin-left: 20px; text-decoration: none; font-weight: bold; }
+    nav a:hover { color: #00adb5; }
+    #controls { display: flex; justify-content: space-between; padding: 20px; }
+    select { padding: 8px; border-radius: 5px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; padding: 20px; }
+    .product { background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 3px 6px rgba(0,0,0,.1); text-align: center; }
+    .product img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; }
+    .product h3 { margin: 10px 0; }
+    .product p { margin: 5px 0; }
+    .product button { background: #00adb5; border: none; color: #fff; padding: 10px; border-radius: 5px; cursor: pointer; }
+    .product button:hover { background: #007b80; }
+    #cart { padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background: #f4f4f4; }
+    .checkout { margin-top: 20px; text-align: right; }
+    .checkout button { padding: 12px 20px; background: #28a745; color: #fff; border: none; border-radius: 6px; }
+    .checkout button:hover { background: #218838; }
+    footer { text-align: center; padding: 20px; background: #1a1a1a; color: #fff; margin-top: 40px; }
+    @media(max-width:600px){ header{ flex-direction: column; } #controls { flex-direction: column; gap: 10px; } }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>MyStore 🛒</h1>
+    <nav>
+      <a href="#" onclick="showSection('products-section')">Shop</a>
+      <a href="#" onclick="showSection('cart-section')">Cart (<span id="cart-count">0</span>)</a>
+    </nav>
+  </header>
+
+  <!-- Filter & Sort Controls -->
+  <section id="controls">
+    <select id="category" onchange="filterProducts()">
+      <option value="all">All Categories</option>
+      <option value="electronics">Electronics</option>
+      <option value="clothing">Clothing</option>
+      <option value="accessories">Accessories</option>
+    </select>
+    <select id="sort" onchange="filterProducts()">
+      <option value="default">Sort By</option>
+      <option value="price">Price (Low to High)</option>
+      <option value="rating">Rating (High to Low)</option>
+    </select>
+  </section>
+
+  <!-- Products Section -->
+  <section id="products-section" class="products"></section>
+
+  <!-- Cart Section -->
+  <section id="cart-section" style="display:none; padding:20px;">
+    <h2>Your Cart</h2>
+    <table id="cart-table">
+      <thead>
+        <tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="checkout">
+      <h3>Total: $<span id="grand-total">0</span></h3>
+      <button onclick="checkout()">Proceed to Checkout</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2025 MyStore | Built with HTML, CSS & JS</p>
+  </footer>
+
+  <script>
+    const products = [
+      { id: 1, name: "Laptop", category: "electronics", price: 800, rating: 4.5, img: "https://via.placeholder.com/300x200?text=Laptop" },
+      { id: 2, name: "Headphones", category: "electronics", price: 50, rating: 4.8, img: "https://via.placeholder.com/300x200?text=Headphones" },
+      { id: 3, name: "T-Shirt", category: "clothing", price: 20, rating: 4.2, img: "https://via.placeholder.com/300x200?text=T-Shirt" },
+      { id: 4, name: "Jeans", category: "clothing", price: 40, rating: 4.0, img: "https://via.placeholder.com/300x200?text=Jeans" },
+      { id: 5, name: "Watch", category: "accessories", price: 120, rating: 4.7, img: "https://via.placeholder.com/300x200?text=Watch" },
+      { id: 6, name: "Shoes", category: "clothing", price: 60, rating: 4.6, img: "https://via.placeholder.com/300x200?text=Shoes" }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    function renderProducts(list) {
+      const container = document.getElementById("products-section");
+      container.innerHTML = "";
+      list.forEach(p => {
+        container.innerHTML += `
+          <div class="product">
+            <img src="${p.img}" alt="${p.name}">
+            <h3>${p.name}</h3>
+            <p>Category: ${p.category}</p>
+            <p>Price: $${p.price}</p>
+            <p>Rating: ⭐ ${p.rating}</p>
+            <button onclick="addToCart(${p.id})">Add to Cart</button>
+          </div>
+        `;
+      });
+    }
+
+    function filterProducts() {
+      let category = document.getElementById("category").value;
+      let sort = document.getElementById("sort").value;
+
+      let filtered = products.filter(p => category === "all" || p.category === category);
+
+      if (sort === "price") filtered.sort((a,b)=>a.price-b.price);
+      if (sort === "rating") filtered.sort((a,b)=>b.rating-a.rating);
+
+      renderProducts(filtered);
+    }
+
+    function addToCart(id) {
+      let product = products.find(p => p.id === id);
+      let existing = cart.find(c => c.id === id);
+      if(existing) {
+        existing.qty++;
+      } else {
+        cart.push({...product, qty: 1});
+      }
+      localStorage.setItem("cart", JSON.stringify(cart));
+      updateCartCount();
+      alert(product.name + " added to cart!");
+    }
+
+    function updateCartCount() {
+      document.getElementById("cart-count").innerText = cart.reduce((sum, item) => sum+item.qty, 0);
+    }
+
+    function renderCart() {
+      const tbody = document.querySelector("#cart-table tbody");
+      tbody.innerHTML = "";
+      let total = 0;
+      cart.forEach((item,i)=>{
+        let itemTotal = item.price * item.qty;
+        total += itemTotal;
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.name}</td>
+            <td>$${item.price}</td>
+            <td>
+              <button onclick="changeQty(${i}, -1)">-</button>
+              ${item.qty}
+              <button onclick="changeQty(${i}, 1)">+</button>
+            </td>
+            <td>$${itemTotal}</td>
+            <td><button onclick="removeItem(${i})">Remove</button></td>
+          </tr>
+        `;
+      });
+      document.getElementById("grand-total").innerText = total.toFixed(2);
+    }
+
+    function changeQty(i, change) {
+      cart[i].qty += change;
+      if(cart[i].qty <= 0) cart.splice(i,1);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCart();
+      updateCartCount();
+    }
+
+    function removeItem(i) {
+      cart.splice(i,1);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCart();
+      updateCartCount();
+    }
+
+    function checkout() {
+      alert("Checkout successful! Thank you for shopping with us.");
+      cart = [];
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCart();
+      updateCartCount();
+    }
+
+    function showSection(sectionId) {
+      document.getElementById("products-section").style.display = "none";
+      document.getElementById("cart-section").style.display = "none";
+      document.getElementById(sectionId).style.display = "block";
+      if(sectionId === "cart-section") renderCart();
+    }
+
+    // Initial load
+    filterProducts();
+    updateCartCount();
+  </script>
+</body>
+</html>
